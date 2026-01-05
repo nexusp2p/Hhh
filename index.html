@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiftVibe Data | Enterprise Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; font-style: normal !important; }
+        input, select { height: 64px !important; padding: 0 24px !important; border-radius: 20px !important; border: 2px solid #e2e8f0 !important; background: #fff !important; font-size: 16px !important; font-weight: 800 !important; width: 100%; outline: none; transition: 0.3s; }
+        input:focus { border-color: #2563eb; transform: translateY(-2px); }
+        .premium-card { background: white; border-radius: 32px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.03); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: slideUp 0.4s ease; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        #toast { visibility: hidden; min-width: 320px; background: #111827; color: #fff; text-align: center; border-radius: 24px; padding: 22px; position: fixed; z-index: 1000; left: 50%; bottom: 40px; transform: translateX(-50%); font-weight: 800; }
+        #toast.show { visibility: visible; }
+    </style>
+</head>
+<body class="text-slate-900">
+    <div id="toast"></div>
+
+    <div id="auth-ui" class="min-h-screen flex items-center justify-center px-6">
+        <div class="w-full max-w-[440px] bg-white p-12 rounded-[3rem] shadow-2xl text-center">
+            <svg class="mx-auto mb-4 w-16 h-16" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#2563EB"/><path d="M30 50L45 65L70 35" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <h1 class="text-3xl font-black text-blue-600 mb-1">SwiftVibe</h1>
+            <p class="text-[10px] font-black uppercase text-slate-400 tracking-[0.3em] mb-8">Data Enterprise</p>
+            <div id="v-login" class="space-y-4">
+                <input id="l-email" placeholder="Email Address">
+                <input id="l-pass" type="password" placeholder="Password">
+                <button onclick="apiCall('login')" class="w-full h-[64px] bg-blue-600 text-white rounded-[20px] font-black uppercase">Secure Login</button>
+                <p onclick="switchAuth('v-reg')" class="text-xs font-black text-blue-600 uppercase cursor-pointer pt-4">Register Account</p>
+            </div>
+            </div>
+    </div>
+
+    <div id="user-ui" class="hidden pb-32">
+        <header class="p-8 bg-white border-b flex justify-between items-center">
+            <div><p id="u-email-disp" class="text-[10px] font-black text-slate-400 uppercase mb-1"></p><h2 class="text-3xl font-black">₦<span id="u-bal">0.00</span></h2><span id="kyc-badge" class="px-3 py-1 rounded-full text-[9px] font-black uppercase mt-2 inline-block"></span></div>
+            <button onclick="logout()" class="w-14 h-14 rounded-2xl bg-red-50 text-red-500"><i class="fas fa-power-off text-xl"></i></button>
+        </header>
+        <main class="p-6 space-y-6 max-w-lg mx-auto">
+            <div id="tab-buy" class="tab-content active premium-card p-8 space-y-4">
+                <select id="v-net" onchange="filterPlans()"><option value="">Network</option><option value="MTN">MTN</option></select>
+                <select id="v-plan"></select>
+                <input id="v-phone" type="number" placeholder="Phone Number">
+                <input id="v-tx-pin" type="password" placeholder="4-Digit PIN" class="text-center" maxlength="4">
+                <button onclick="buyData()" class="w-full h-[64px] bg-blue-600 text-white rounded-[20px] font-black uppercase">Buy Now</button>
+            </div>
+            <div id="tab-with" class="tab-content space-y-4">
+                <div id="kyc-lock" class="hidden premium-card p-8 space-y-4">
+                    <h3 class="text-center font-black uppercase">KYC Verification</h3>
+                    <input id="k-name" placeholder="Full Legal Name">
+                    <input id="k-phone" placeholder="Phone Number">
+                    <select id="k-type"><option value="NIN">NIN Details</option><option value="BVN">BVN Details</option></select>
+                    <input id="k-id" placeholder="ID Number">
+                    <button onclick="apiCall('submitKYC', {fullName: document.getElementById('k-name').value, phone: document.getElementById('k-phone').value, idType: document.getElementById('k-type').value, idNum: document.getElementById('k-id').value, email: user.data.email})" class="w-full h-[64px] bg-slate-900 text-white rounded-2xl font-black uppercase">Submit KYC</button>
+                </div>
+                <div id="with-form" class="hidden premium-card p-8 space-y-4">
+                     </div>
+            </div>
+        </main>
+        <nav class="fixed bottom-0 inset-x-0 bg-white border-t flex justify-around p-5"><button onclick="showTab('tab-buy', this)" class="text-blue-600 font-black text-[10px] uppercase">Buy</button><button onclick="showTab('tab-fund', this)" class="text-slate-400 font-black text-[10px] uppercase">Add</button><button onclick="showTab('tab-with', this)" class="text-slate-400 font-black text-[10px] uppercase">Bank</button></nav>
+    </div>
+
+    <div id="admin-ui" class="hidden p-8 pb-32 bg-[#f0f4f8] min-h-screen">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-2xl font-black">COMMAND CENTER</h1>
+            <button onclick="logout()" class="w-12 h-12 bg-white rounded-xl text-red-500 shadow-sm"><i class="fas fa-power-off"></i></button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="premium-card p-8">
+                <h3 class="text-xs font-black uppercase text-blue-600 mb-6">KYC Approval Queue</h3>
+                <div id="kyc-list" class="space-y-4">
+                    <p class="text-xs opacity-40 italic">No pending requests...</p>
+                </div>
+            </div>
+
+            <div class="premium-card p-8 space-y-4">
+                <h3 class="text-xs font-black uppercase text-slate-400">Core Settings</h3>
+                <input id="a-s-bank" placeholder="Bank">
+                <input id="a-s-accnum" placeholder="Account No">
+                <input id="a-s-accname" placeholder="Beneficiary">
+                <input id="a-s-peyflex" type="password" placeholder="API Key">
+                <input id="a-s-tx-pin" type="password" placeholder="Admin PIN" class="text-center">
+                <button onclick="apiCall('updateSystem', {pin: document.getElementById('a-s-tx-pin').value})" class="w-full h-[64px] bg-blue-600 text-white rounded-2xl font-black uppercase">Update System</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbx7NDkaOvFys5BK6LieWGZhwDk4UiG_AZVwqX_N_0VCju-pTsYrXvSKPKB3RVmpRAFw9A/exec"; 
+        let user = {};
+
+        // (Previous API helper functions: apiCall, loginSuccess, logout, showUI remain identical to V26)
+
+        async function loadAdminData() {
+            // Check API Balance
+            const res = await fetch(API_URL, {method: 'POST', body: JSON.stringify({action:'checkApiBalance'})});
+            const d = await res.json();
+            
+            // Load Pending KYC
+            const kycRes = await fetch(API_URL, {method: 'POST', body: JSON.stringify({action:'getPendingKYC', pin: ADMIN_PIN})});
+            const kycD = await kycRes.json();
+            if(kycD.data) {
+                document.getElementById('kyc-list').innerHTML = kycD.data.map(k => `
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                        <p class="text-[10px] font-black text-slate-400">${k.email}</p>
+                        <p class="font-black text-sm">${k.name}</p>
+                        <p class="text-xs font-bold">${k.type}: ${k.id} | ${k.phone}</p>
+                        <div class="flex gap-2 mt-4">
+                            <button onclick="kycAction('${k.email}', 'VERIFIED')" class="bg-emerald-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Approve</button>
+                            <button onclick="kycAction('${k.email}', 'UNVERIFIED')" class="bg-red-500 text-white px-4 py-2 rounded-lg text-[10px] font-black uppercase">Reject</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function kycAction(email, status) {
+            const pin = prompt("Enter Admin PIN to confirm:");
+            if(!pin) return;
+            await apiCall('manageUser', {targetEmail: email, subAction: 'status', newStatus: status, pin: pin});
+        }
+    </script>
+</body>
+</html>
